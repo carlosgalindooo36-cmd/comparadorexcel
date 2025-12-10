@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Comparador Inteligente de Excel</title>
+    <!-- CSS de Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Íconos de Bootstrap -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Librería para Gráficos (Chart.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            flex: 1; /* Permite que el contenedor crezca y empuje el footer hacia abajo */
+        }
+        .card {
+            border: none;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05), 0 5px 10px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease-in-out;
+            animation: fadeIn 0.6s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-header {
+            background: linear-gradient(135deg, #18894C, #14723E); /* More accurate green from GIF */
+            border-top-left-radius: 0.75rem;
+            border-top-right-radius: 0.75rem;
+        }
+        .card-header h2 {
+            font-weight: 600;
+        }
+        .form-section {
+            background-color: #fdfdff;
+            border: 1px solid #e9ecef;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .btn-primary {
+            background-color: #18894C; /* Main green from GIF */
+            border-color: #18894C;
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-primary:hover {
+            background-color: #14723E; /* Darker green */
+            border-color: #126537;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(24, 137, 76, 0.4); /* Green shadow */
+        }
+        .form-control:focus, .form-check-input:focus {
+            border-color: #21A366; /* Lighter green for focus */
+            box-shadow: 0 0 0 0.25rem rgba(24, 137, 76, 0.25); /* Green shadow for focus */
+        }
+        /* Estilos personalizados para el control deslizante (range) */
+        .form-range {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+        }
+        /* Estilo de la pista (track) */
+        .form-range::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            background: #dee2e6;
+            border-radius: 4px;
+        }
+        .form-range::-moz-range-track {
+            width: 100%;
+            height: 8px;
+            background: #dee2e6;
+            border-radius: 4px;
+        }
+        /* Estilo del pulgar (thumb) - La rosquilla */
+        .form-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -11px; /* Centra la rosquilla verticalmente en la pista */
+            width: 28px;
+            height: 28px;
+            background-image: url('https://ih1.redbubble.net/image.374593716.6031/st,small,507x507-pad,600x600,f8f8f8.u3.jpg');
+            background-size: cover;
+            background-position: center;
+            border-radius: 50%;
+            border: none;
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+        .form-range::-moz-range-thumb {
+            width: 28px;
+            height: 28px;
+            background-image: url('https://ih1.redbubble.net/image.374593716.6031/st,small,507x507-pad,600x600,f8f8f8.u3.jpg');
+            background-size: cover;
+            background-position: center;
+            border-radius: 50%;
+            border: none;
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container my-5">
+        <div class="card shadow-lg">
+            <div class="card-header text-white p-4">
+                <h2 class="text-center mb-0"><img src="https://i.pinimg.com/originals/a7/a7/4c/a7a74ca7a311463db1cf99739b0d9ed4.gif" alt="Excel GIF" style="height: 40px; vertical-align: middle; margin-right: 15px;"> Comparador Inteligente de Excel</h2>
+                <p class="text-center mb-0 small">Encuentra coincidencias aproximadas entre dos archivos.</p>
+            </div>
+            <div id="form-container" class="card-body p-4 p-md-5">
+                <form action="/comparar" method="post" enctype="multipart/form-data">
+                    
+                    <div class="form-section">
+                        <h5 class="mb-3"><i class="bi bi-file-earmark-arrow-up"></i> Archivo 1 (Base)</h5>
+                        <div class="mb-3">
+                            <label for="archivo1" class="form-label">Selecciona el archivo Excel:</label>
+                            <input class="form-control" type="file" id="archivo1" name="archivo1" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="columna1" class="form-label">Nombre de la columna a comparar:</label>
+                            <input class="form-control" type="text" id="columna1" name="columna1" value="NOMBRE" required>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h5 class="mb-3"><i class="bi bi-search"></i> Archivo 2 (Búsqueda)</h5>
+                        <div class="mb-3">
+                            <label for="archivo2" class="form-label">Selecciona el archivo Excel:</label>
+                            <input class="form-control" type="file" id="archivo2" name="archivo2" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="columna2" class="form-label">Nombre de la columna a comparar:</label>
+                            <input class="form-control" type="text" id="columna2" name="columna2" value="NOMBRE DE CENTRO DE TRABAJO" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="columna_id" class="form-label">Nombre de la columna con el ID (en Archivo 2):</label>
+                            <input class="form-control" type="text" id="columna_id" name="columna_id" value="ID" required>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h5 class="mb-3"><i class="bi bi-sliders"></i> Configuración</h5>
+                        <label for="umbral" class="form-label">Umbral de Similitud: <span id="umbralValue" class="fw-bold">80</span>%</label>
+                        <input type="range" class="form-range" min="0" max="100" step="1" id="umbral" name="umbral" value="80" oninput="document.getElementById('umbralValue').textContent = this.value">
+                    </div>
+
+                    <div class="form-section">
+                        <h5 class="mb-3"><i class="bi bi-toggles"></i> Opciones Avanzadas de Búsqueda</h5>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="use_delta_check" id="use_delta_check" checked>
+                            <label class="form-check-label" for="use_delta_check">
+                                <strong>Filtro de Alta Confianza:</strong> Solo acepta coincidencias significativamente mejores que la segunda opción. (Recomendado)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="use_exclusive_matching" id="use_exclusive_matching" checked>
+                            <label class="form-check-label" for="use_exclusive_matching">
+                                <strong>Emparejamiento Exclusivo:</strong> Una vez encontrada una coincidencia, no se vuelve a usar. (Recomendado)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="sort_by_specificity" id="sort_by_specificity" checked>
+                            <label class="form-check-label" for="sort_by_specificity">
+                                <strong>Priorizar Nombres Cortos:</strong> Busca primero las coincidencias para los nombres más cortos y específicos. (Recomendado)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="use_secondary_search" id="use_secondary_search" checked>
+                            <label class="form-check-label" for="use_secondary_search">
+                                <strong>Búsqueda Secundaria (Subcadenas):</strong> Si la búsqueda principal falla, intenta encontrar coincidencias parciales.
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-play-circle-fill"></i> Iniciar Comparación</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Sección de Progreso y Resultados (inicialmente oculta) -->
+            <div id="results-container" class="card-body p-4 p-md-5" style="display: none;">
+                <!-- Barra de Progreso -->
+                <div id="progress-section">
+                    <div class="d-flex justify-content-center mb-3">
+                        <img src="https://media.tenor.com/38z98NhzZ2wAAAAi/%E8%AE%8A%E7%A8%AE%E5%90%89%E5%A8%83-chihuahua.gif" alt="Procesando..." style="width: 120px; height: auto;">
+                    </div>
+                    <h3 class="text-center">Procesando archivos...</h3>
+                    <p class="text-center text-muted">Esto puede tardar unos momentos.</p>
+                    <div class="progress" style="height: 30px;" role="progressbar">
+                        <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%">0%</div>
+                    </div>
+                    <div id="error-message" class="alert alert-danger mt-4" style="display: none;"></div>
+                </div>
+
+                <!-- Contenedor para el Gráfico (Rosquilla) -->
+                <div id="grafico-container" class="mt-4" style="display: none; max-width: 350px; margin: auto;">
+                    <h4 class="text-center">Resumen Gráfico</h4>
+                    <canvas id="rosquillaResultados"></canvas>
+                </div>
+
+                <!-- Contenedor para la tabla de resultados -->
+                <div id="results-table-section" style="display: none;">
+                    <!-- Aquí se inyectará la tabla de resultados -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pie de página -->
+    <footer class="text-center my-4 text-muted">
+        <p class="mb-0">Carlos Manuel Galindo Salazar &copy;</p>
+    </footer>
+
+    <!-- JavaScript de Bootstrap y Lógica Personalizada -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.querySelector('form');
+            const formContainer = document.getElementById('form-container');
+            const resultsContainer = document.getElementById('results-container');
+            const progressSection = document.getElementById('progress-section');
+            const progressBar = document.getElementById('progress-bar');
+            const resultsTableSection = document.getElementById('results-table-section');
+            const submitButton = form.querySelector('button[type="submit"]');
+            const errorMessage = document.getElementById('error-message');
+            const graficoContainer = document.getElementById('grafico-container');
+
+            form.addEventListener('submit', function(event) {
+                event.preventDefault(); // Evita el envío tradicional del formulario
+
+                // Oculta el formulario y muestra la sección de progreso
+                formContainer.style.display = 'none';
+                resultsContainer.style.display = 'block';
+                progressSection.style.display = 'block';
+                resultsTableSection.style.display = 'none';
+                errorMessage.style.display = 'none';
+                graficoContainer.style.display = 'none'; // Ocultamos el gráfico al empezar
+
+                // Deshabilitar botón y cambiar texto
+                submitButton.disabled = true;
+                submitButton.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Procesando...`;
+
+                const formData = new FormData(form);
+
+                // Usamos fetch para poder enviar un POST y recibir un stream
+                fetch('/comparar', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Error del servidor: ${response.statusText}`);
+                    }
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = ''; // Buffer para almacenar datos incompletos
+
+                    function read() {
+                        return reader.read().then(({ done, value }) => {
+                            // Añadimos el nuevo chunk (decodificado) al buffer
+                            buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+                            
+                            // Buscamos eventos completos en el buffer (terminan en \n\n)
+                            let boundary = buffer.indexOf('\n\n');
+                            while (boundary !== -1) {
+                                // Extraemos el evento completo
+                                const eventString = buffer.substring(0, boundary);
+                                // Eliminamos el evento procesado del buffer
+                                buffer = buffer.substring(boundary + 2);
+
+                                if (eventString.startsWith('data: ')) {
+                                    const jsonData = eventString.substring(6).trim();
+                                    if (jsonData) {
+                                        handleServerEvent(JSON.parse(jsonData));
+                                    }
+                                }
+                                // Buscamos el siguiente evento en el buffer actualizado
+                                boundary = buffer.indexOf('\n\n');
+                            }
+
+                            if (done) {
+                                // El stream ha terminado, no hay más datos que leer.
+                                return;
+                            }
+                            
+                            return read(); // Continuamos leyendo el stream
+                        }).catch(e => console.error("Error leyendo el stream:", e));
+                    }
+                    read();
+                })
+                .catch(err => {
+                    errorMessage.textContent = `Error de conexión: ${err.message}. Inténtalo de nuevo.`;
+                    errorMessage.style.display = 'block';
+                    progressBar.classList.add('bg-danger');
+                    // Reactivar botón en caso de error de conexión
+                    submitButton.disabled = false;
+                    submitButton.innerHTML = `<i class="bi bi-play-circle-fill"></i> Iniciar Comparación`;
+                    progressBar.textContent = 'Error de Conexión';
+                });
+            });
+
+            let currentRequestId = null; // Variable para almacenar el ID de la solicitud actual
+            let miRosquilla = null; // Variable para la instancia del gráfico
+            function handleServerEvent(data) {
+                if (data.type === 'progress') {
+                    progressBar.style.width = data.value + '%';
+                    progressBar.textContent = data.value + '%';
+                } else if (data.type === 'done') {
+                    progressBar.classList.remove('progress-bar-animated');
+                    progressBar.classList.add('bg-success');
+                    progressBar.textContent = 'Completado';
+                    currentRequestId = data.request_id; // Guardamos el ID
+                    renderGrafico(data); // Llamamos a la nueva función para el gráfico
+                    renderResults(data);
+                } else if (data.type === 'error') {
+                    errorMessage.textContent = data.message;
+                    errorMessage.style.display = 'block';
+                    progressBar.classList.add('bg-danger');
+                    progressBar.textContent = 'Error';
+                    // Reactivar botón en caso de error de procesamiento
+                    submitButton.disabled = false;
+                    submitButton.innerHTML = `<i class="bi bi-play-circle-fill"></i> Iniciar Comparación`;
+                }
+            }
+
+            function renderGrafico(data) {
+                const totalFilas = data.resultados.length;
+                const coincidencias = data.num_coincidencias;
+                const noCoincidencias = totalFilas - coincidencias;
+
+                const ctx = document.getElementById('rosquillaResultados').getContext('2d');
+
+                // Si ya existía un gráfico anterior, lo destruimos para crear uno nuevo
+                if (miRosquilla) {
+                    miRosquilla.destroy();
+                }
+
+                // Mostramos el contenedor del gráfico
+                graficoContainer.style.display = 'block';
+
+                // Creamos la nueva instancia del gráfico
+                miRosquilla = new Chart(ctx, {
+                    type: 'doughnut', // Tipo de gráfico
+                    data: {
+                        labels: ['Coincidencias Encontradas', 'No Encontrados'],
+                        datasets: [{
+                            label: 'Resultados',
+                            data: [coincidencias, noCoincidencias],
+                            backgroundColor: [
+                                'rgba(24, 137, 76, 0.8)',  // New green from GIF
+                                'rgba(220, 53, 69, 0.8)'   // Rojo peligro de Bootstrap
+                            ],
+                            borderColor: [
+                                'rgba(24, 137, 76, 1)',
+                                'rgba(220, 53, 69, 1)'
+                            ],
+                            borderWidth: 1,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            title: { display: false }
+                        }
+                    }
+                });
+            }
+
+            function renderResults(data) {
+                // Construimos las filas de la tabla dinámicamente
+                const tableRows = data.resultados.map(fila => {
+                    const score = fila['Puntuación de Similitud'];
+                    let scoreCell = '-';
+                    if (score > 0) {
+                        const color = score >= 90 ? 'bg-success' : score >= 75 ? 'bg-warning' : 'bg-info';
+                        scoreCell = `
+                            <div class="progress" style="height: 25px; background-color: #e9ecef;" role="progressbar" aria-valuenow="${score}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar ${color} text-dark fw-bold" style="width: ${score}%">${Math.round(score)}%</div>
+                            </div>
+                        `;
+                    }
+
+                    const coincidenciaCell = score > 0 
+                        ? fila['Mejor Coincidencia (Archivo 2)'] 
+                        : `<span class="text-muted fst-italic">${fila['Mejor Coincidencia (Archivo 2)']}</span>`;
+
+                    return `
+                        <tr>
+                            <td>${fila['Nombre Original (Archivo 1)']}</td>
+                            <td>${coincidenciaCell}</td>
+                            <td>${fila['ID (Archivo 2)']}</td>
+                            <td>${scoreCell}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                // Creamos la plantilla completa de la sección de resultados
+                const template = `
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover align-middle">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th scope="col"><i class="bi bi-file-text"></i> Nombre Original (Archivo 1)</th>
+                                    <th scope="col"><i class="bi bi-bullseye"></i> Mejor Coincidencia (Archivo 2)</th>
+                                    <th scope="col"><i class="bi bi-hash"></i> ID (Archivo 2)</th>
+                                    <th scope="col" style="width: 25%;"><i class="bi bi-graph-up"></i> Puntuación</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${tableRows}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-center align-items-center mt-4 gap-3">
+                        <a href="/" class="btn btn-primary btn-lg"><i class="bi bi-arrow-left-circle"></i> Nueva Comparación</a>
+                        
+                        <!-- Botón de Descarga que activará un formulario oculto -->
+                        <button id="download-btn" class="btn btn-success btn-lg"><i class="bi bi-download"></i> Descargar Excel</button>
+                    </div>`;
+
+                resultsTableSection.innerHTML = template;
+                progressSection.style.display = 'none'; // Oculta la barra de progreso
+                resultsTableSection.style.display = 'block'; // Muestra los resultados
+
+                // Lógica para el botón de descarga
+                document.getElementById('download-btn').addEventListener('click', function() {
+                    if (currentRequestId) {
+                        window.location.href = `/descargar_excel?id=${currentRequestId}`;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

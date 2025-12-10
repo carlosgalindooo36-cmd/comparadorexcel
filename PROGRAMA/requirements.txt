@@ -1,0 +1,6 @@
+Flask
+pandas
+openpyxl
+thefuzz[speedup]
+XlsxWriter
+gunicorn

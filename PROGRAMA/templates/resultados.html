@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Resultados de la Comparación</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body {
+            background-color: #f0f2f5;
+        }
+        .progress-bar {
+            transition: width 0.6s ease;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #18894C, #14723E); /* More accurate green from GIF */
+        }
+        .btn-primary {
+            background-color: #18894C; /* Main green from GIF */
+            border-color: #18894C;
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-primary:hover {
+            background-color: #14723E; /* Darker green */
+            border-color: #126537;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(24, 137, 76, 0.4); /* Green shadow */
+        }
+    </style>
+</head>
+<body>
+    <div class="container my-5">
+        <div class="card shadow-lg">
+            <div class="card-header text-white p-4">
+                <h2 class="text-center mb-0"><i class="bi bi-check-circle-fill"></i> Comparación Completada</h2>
+            </div>
+            <div class="card-body p-4 p-md-5">
+                <div class="alert alert-info" role="alert">
+                    <h4 class="alert-heading">Resumen</h4>
+                    <p>Se encontraron <strong>{{ num_coincidencias }}</strong> coincidencias potenciales que superan el umbral de similitud establecido.</p>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover align-middle">
+                        <thead class="table-dark">
+                            <tr>
+                                <th scope="col">Nombre Original (Archivo 1)</th>
+                                <th scope="col">Mejor Coincidencia (Archivo 2)</th>
+                                <th scope="col">ID (Archivo 2)</th>
+                                <th scope="col" style="width: 25%;">Puntuación de Similitud</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fila in resultados %}
+                            <tr>
+                                <td>{{ fila['Nombre Original (Archivo 1)'] }}</td>
+                                <td>
+                                    {% if fila['Puntuación de Similitud'] > 0 %}
+                                        {{ fila['Mejor Coincidencia (Archivo 2)'] }}
+                                    {% else %}
+                                        <span class="text-muted fst-italic">{{ fila['Mejor Coincidencia (Archivo 2)'] }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ fila['ID (Archivo 2)'] }}</td>
+                                <td>
+                                    {% set score = fila['Puntuación de Similitud'] %}
+                                    {% if score > 0 %}
+                                        {% set color = 'bg-success' if score >= 90 else 'bg-warning' if score >= 75 else 'bg-info' %}
+                                        <div class="progress" style="height: 25px;" role="progressbar" aria-label="Similitud" aria-valuenow="{{ score }}" aria-valuemin="0" aria-valuemax="100">
+                                            <div class="progress-bar {{ color }} text-dark fw-bold" style="width: {{ score }}%">{{ "%.0f"|format(score) }}%</div>
+                                        </div>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-center mt-4">
+                    <a href="/" class="btn btn-primary btn-lg"><i class="bi bi-arrow-left-circle"></i> Realizar Nueva Comparación</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
